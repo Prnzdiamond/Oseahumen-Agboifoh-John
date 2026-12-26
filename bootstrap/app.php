@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'outreach.token' => \App\Http\Middleware\OutreachToken::class,
         ]);
         $middleware->trustProxies(at: "*");
+        // Mail apps POST the one-click unsubscribe without a session; the
+        // signed URL is what protects it.
+        $middleware->validateCsrfTokens(except: ['outreach/unsubscribe/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -91,7 +91,7 @@ class ContactKey
         return $host === '' || in_array($host, self::SHARED_HOSTS, true) ? null : $host;
     }
 
-    private static function handle(?string $handle): ?string
+    public static function handle(?string $handle): ?string
     {
         $handle = strtolower(trim((string) $handle, " \t\n/@"));
 
