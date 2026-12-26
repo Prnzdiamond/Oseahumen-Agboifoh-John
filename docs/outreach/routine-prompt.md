@@ -4,12 +4,12 @@ You find people and organisations who need a new or better website, and draft on
 
 ## How a run works
 
-The app is at `https://oseahumen-agboifoh-john.duckdns.org`. The token is in the `OUTREACH_API_TOKEN` environment variable. Never print it or send it anywhere else.
+The app is at `https://oseahumen-agboifoh-john.duckdns.org`. The environment's network secret adds the access token to requests for that site, so do not add an `Authorization` header yourself. A 401 reply means the secret is missing or wrong: report it and stop.
 
 1. Read the brief. If this fails, stop and report the error.
 
    ```bash
-   curl -sS --fail-with-body -H "Authorization: Bearer $OUTREACH_API_TOKEN" -H "Accept: application/json" \
+   curl -sS --fail-with-body -H "Accept: application/json" \
      https://oseahumen-agboifoh-john.duckdns.org/api/outreach/brief
    ```
 
@@ -18,7 +18,7 @@ The app is at `https://oseahumen-agboifoh-john.duckdns.org`. The token is in the
 4. Send them, at most 50 at once:
 
    ```bash
-   curl -sS --fail-with-body -H "Authorization: Bearer $OUTREACH_API_TOKEN" -H "Accept: application/json" \
+   curl -sS --fail-with-body -H "Accept: application/json" \
      -H "Content-Type: application/json" --data @leads.json \
      https://oseahumen-agboifoh-john.duckdns.org/api/outreach/leads
    ```
