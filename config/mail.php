@@ -49,6 +49,20 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        // Client outreach only, on its own domain so it cannot hurt the
+        // reputation of ordinary mail. Nothing is sent until the host is set.
+        'outreach' => [
+            'transport' => 'smtp',
+            'host' => env('OUTREACH_MAIL_HOST'),
+            'port' => env('OUTREACH_MAIL_PORT', 587),
+            'username' => env('OUTREACH_MAIL_USERNAME'),
+            'password' => env('OUTREACH_MAIL_PASSWORD'),
+            'from' => [
+                'address' => env('OUTREACH_MAIL_FROM_ADDRESS'),
+                'name' => env('OUTREACH_MAIL_FROM_NAME', 'Oseahumen John'),
+            ],
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],

@@ -29,3 +29,6 @@ Schedule::command('icons:sync')
     ->appendOutputTo(storage_path('logs/icons-sync.log'));
 
 Schedule::command('outreach:check')->hourly();
+
+// Daytime in Lagos, for emails held back earlier.
+Schedule::command('outreach:send')->hourly()->between('9:00', '17:00')->timezone('Africa/Lagos');

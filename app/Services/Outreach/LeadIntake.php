@@ -2,6 +2,7 @@
 
 namespace App\Services\Outreach;
 
+use App\Jobs\SendOutreachEmail;
 use App\Models\Lead;
 use App\Models\OutreachSetting;
 use App\Models\Suppression;
@@ -37,7 +38,8 @@ class LeadIntake
 
             if ($reason === null) {
                 try {
-                    $added[] = $this->store($data, $keys);
+                    $added[] = $lead = $this->store($data, $keys);
+                    $this->autoSend($settings, $lead);
 
                     continue;
                 } catch (UniqueConstraintViolationException) {
@@ -49,6 +51,15 @@ class LeadIntake
         }
 
         return ['added' => $added, 'rejected' => $rejected];
+    }
+
+    /** Unconfirmed leads always wait for John, even with auto-send on. */
+    private function autoSend(OutreachSetting $settings, Lead $lead): void
+    {
+        if ($settings->auto_send && $lead->channel === 'email' && $lead->confirmed) {
+            $lead->update(['status' => 'approved']);
+            SendOutreachEmail::dispatch($lead->id);
+        }
     }
 
     /** How many more leads of this channel's kind (email or DM) fit today. */

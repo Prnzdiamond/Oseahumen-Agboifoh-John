@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Outreach;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendOutreachEmail;
 use App\Models\Lead;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,10 @@ class ActionController extends Controller
             };
 
             $lead->save();
+
+            if ($data['action'] === 'approve' && $email) {
+                SendOutreachEmail::dispatch($lead->id);
+            }
         }
 
         return redirect()->to($request->fullUrl());
