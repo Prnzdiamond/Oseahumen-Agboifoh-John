@@ -52,10 +52,16 @@ class ApiTest extends TestCase
 
     public function test_bad_links_and_long_messages_are_refused(): void
     {
-        $this->post_leads(IntakeTest::lead(['evidence_url' => 'javascript:alert(1)']))->assertUnprocessable();
-        $this->post_leads(IntakeTest::lead(['website' => 'javascript:alert(1)']))->assertUnprocessable();
-        $this->post_leads(IntakeTest::lead(['message' => str_repeat('word ', 90)]))->assertUnprocessable();
-        $this->post_leads(IntakeTest::lead(['channel' => 'whatsapp', 'phone' => null]))->assertUnprocessable();
+        $bad = [
+            ['evidence_url' => 'javascript:alert(1)'],
+            ['website' => 'javascript:alert(1)'],
+            ['message' => str_repeat('word ', 90)],
+            ['channel' => 'whatsapp', 'phone' => null],
+        ];
+
+        foreach ($bad as $over) {
+            $this->post_leads(IntakeTest::lead($over))->assertOk()->assertJsonPath('added', 0)->assertJsonCount(1, 'rejected');
+        }
 
         $this->assertSame(0, Lead::count());
     }

@@ -94,7 +94,7 @@ class ActionTest extends TestCase
 
         $this->assertSame('opted_out', $lead->fresh()->status);
         $this->assertSame(
-            ['email:a@a.com', 'handle:instagram:adabakes'],
+            ['email:a@a.com', 'handle:instagram:adabakes', 'handle:tiktok:adabakes', 'handle:x:adabakes'],
             Suppression::orderBy('key')->pluck('key')->all()
         );
     }

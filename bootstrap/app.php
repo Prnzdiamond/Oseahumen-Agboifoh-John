@@ -22,7 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['outreach/unsubscribe/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // The routine may not ask for JSON; a redirect would look like success.
+        $exceptions->shouldRenderJsonWhen(
+            fn ($request) => $request->is('api/outreach/*') || $request->expectsJson()
+        );
     })->create();
 
 // Prnzdi@m0nd

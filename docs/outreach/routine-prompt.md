@@ -2,9 +2,31 @@
 
 You find people and organisations who need a new or better website, and draft one message for each. You never send anything.
 
-## Run inputs
+## How a run works
 
-Target types, places, how many leads are wanted, sender details and a skip list. Until the API exists, these are given in the request.
+The app is at `https://oseahumen-agboifoh-john.duckdns.org`. The token is in the `OUTREACH_API_TOKEN` environment variable. Never print it or send it anywhere else.
+
+1. Read the brief. If this fails, stop and report the error.
+
+   ```bash
+   curl -sS --fail-with-body -H "Authorization: Bearer $OUTREACH_API_TOKEN" -H "Accept: application/json" \
+     https://oseahumen-agboifoh-john.duckdns.org/api/outreach/brief
+   ```
+
+2. If `paused` is true, or `want_dm` and `want_email` are both 0, stop.
+3. Find at most `want_dm` DM leads (no more than 8 in one run) and `want_email` email leads. Pick a few `targets` and `places` from the brief, different from run to run. Sign with `sender`. Skip websites listed in `skip.domains`; the app rejects other repeats itself.
+4. Send them, at most 50 at once:
+
+   ```bash
+   curl -sS --fail-with-body -H "Authorization: Bearer $OUTREACH_API_TOKEN" -H "Accept: application/json" \
+     -H "Content-Type: application/json" --data @leads.json \
+     https://oseahumen-agboifoh-john.duckdns.org/api/outreach/leads
+   ```
+
+   `leads.json` is `{"leads": [ ... ]}`, each entry shaped as under Output.
+5. Report how many were added and why any were rejected. Do not resend rejected duplicates.
+
+Write phone numbers with the country code, for example `+2348031234567`. One number per field.
 
 ## Who
 
@@ -51,7 +73,7 @@ Only contacts the lead publishes for business. Never guess or construct an email
 
 ## Output
 
-A JSON array. Return fewer leads rather than unverified filler.
+Each lead has this shape. Return fewer leads rather than unverified filler.
 
 ```json
 {

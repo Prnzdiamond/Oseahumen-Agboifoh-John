@@ -16,8 +16,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 /**
- * Leads are added only by the routine, and never deleted: deleting one would
- * forget its contact keys and let the same person be messaged again.
+ * Leads are added only by the routine. Erasing one opts it out first, so the
+ * same person is not found and messaged again.
  */
 class LeadResource extends Resource
 {
@@ -81,6 +81,10 @@ class LeadResource extends Resource
                     ->requiresConfirmation()
                     ->action(fn (Lead $record) => $record->optOut('marked in admin')),
                 Tables\Actions\EditAction::make(),
+                // Erasing on request still has to remember not to contact them.
+                Tables\Actions\DeleteAction::make()
+                    ->label('Erase')
+                    ->before(fn (Lead $record) => $record->optOut('erased')),
             ])
             ->defaultSort('created_at', 'desc');
     }

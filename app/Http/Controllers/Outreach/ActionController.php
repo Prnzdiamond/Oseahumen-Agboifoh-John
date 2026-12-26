@@ -31,7 +31,6 @@ class ActionController extends Controller
 
             match (true) {
                 $data['action'] === 'skip' => $lead->status = 'skipped',
-                $data['action'] === 'approve' && $email => $lead->fill(['status' => 'approved', 'claimed_at' => null]),
                 $data['action'] === 'sent' && ! $email => $lead->fill(['status' => 'sent', 'sent_at' => now()]),
                 default => null,
             };
@@ -39,11 +38,26 @@ class ActionController extends Controller
             $lead->save();
 
             if ($data['action'] === 'approve' && $email) {
-                SendOutreachEmail::dispatch($lead->id);
+                $this->approve($lead);
             }
         }
 
         return redirect()->to($request->fullUrl());
+    }
+
+    /**
+     * One conditional update, so a second tap while the mail is going out
+     * finds nothing to approve and cannot release the claim.
+     */
+    private function approve(Lead $lead): void
+    {
+        $approved = Lead::whereKey($lead->id)
+            ->whereIn('status', ['new', 'failed'])
+            ->update(['status' => 'approved', 'claimed_at' => null]);
+
+        if ($approved) {
+            SendOutreachEmail::dispatch($lead->id);
+        }
     }
 
     public function confirmUnsubscribe(Lead $lead): View

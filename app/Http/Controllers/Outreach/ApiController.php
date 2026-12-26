@@ -14,7 +14,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * What the Claude routine can do: read its brief and add leads. It cannot
@@ -27,6 +29,8 @@ class ApiController extends Controller
     public function brief(): JsonResponse
     {
         $settings = OutreachSetting::current();
+        // Every run starts here, including those with nothing to add.
+        $settings->update(['last_run_at' => now(), 'stale_alerted_at' => null]);
         $keys = DB::table('lead_keys')->pluck('key')->merge(Suppression::pluck('key'))->unique();
 
         return response()->json([
@@ -55,35 +59,20 @@ class ApiController extends Controller
         $settings = OutreachSetting::current();
         abort_if($settings->paused, 409, 'Outreach is paused.');
 
-        $data = $request->validate([
-            'leads' => ['required', 'array', 'max:50'],
-            'leads.*.name' => ['required', 'string', 'max:150'],
-            'leads.*.type' => ['required', Rule::in(Lead::TYPES)],
-            'leads.*.country' => ['required', 'string', 'size:2'],
-            'leads.*.city' => ['nullable', 'string', 'max:100'],
-            'leads.*.channel' => ['required', Rule::in(Lead::CHANNELS)],
-            'leads.*.email' => ['nullable', 'email', 'max:255', 'required_if:leads.*.channel,email'],
-            'leads.*.phone' => ['nullable', 'string', 'max:40', 'required_if:leads.*.channel,whatsapp'],
-            'leads.*.handle' => ['nullable', 'string', 'max:100', 'required_if:leads.*.channel,instagram,tiktok,x'],
-            'leads.*.website' => ['nullable', 'url:http,https', 'max:500'],
-            'leads.*.problem' => ['required', 'string', 'max:1000'],
-            'leads.*.evidence_url' => ['required', 'url:http,https', 'max:500'],
-            'leads.*.checks' => ['nullable', 'array', 'max:20'],
-            'leads.*.checks.*' => ['string', 'max:300'],
-            'leads.*.confirmed' => ['required', 'boolean'],
-            'leads.*.subject' => ['nullable', 'string', 'max:200', 'required_if:leads.*.channel,email'],
-            'leads.*.message' => ['required', 'string', 'max:2000', $this->wordLimit($request)],
-        ]);
+        $data = $request->validate(['leads' => ['present', 'array', 'max:50']]);
 
-        $leads = array_map(function (array $lead) {
-            $lead['country'] = strtoupper($lead['country']);
+        // Each lead is judged alone, so one bad one does not lose the rest.
+        $leads = [];
+        $invalid = [];
 
-            if ($lead['channel'] === 'whatsapp') {
-                abort_if(ContactKey::phone($lead['phone'], $lead['country']) === null, 422, 'Unusable WhatsApp number.');
+        foreach ($data['leads'] as $lead) {
+            try {
+                $leads[] = $this->check((array) $lead);
+            } catch (ValidationException $e) {
+                $name = is_string($lead['name'] ?? null) ? $lead['name'] : 'unnamed';
+                $invalid[] = ['name' => $name, 'reason' => 'invalid: '.$e->getMessage()];
             }
-
-            return $lead;
-        }, $data['leads']);
+        }
 
         $result = $this->intake->add($leads);
         $settings->update(['last_run_at' => now(), 'stale_alerted_at' => null]);
@@ -96,15 +85,51 @@ class ApiController extends Controller
 
         return response()->json([
             'added' => count($result['added']),
-            'rejected' => $result['rejected'],
+            'rejected' => [...$invalid, ...$result['rejected']],
         ]);
     }
 
-    /** DMs stay under 90 words, email bodies under 150. */
-    private function wordLimit(Request $request): Closure
+    /** @throws ValidationException */
+    private function check(array $lead): array
     {
-        return function (string $attribute, mixed $value, Closure $fail) use ($request) {
-            $channel = $request->input(str_replace('.message', '.channel', $attribute));
+        $checked = Validator::make($lead, [
+            'name' => ['required', 'string', 'max:150'],
+            'type' => ['required', Rule::in(Lead::TYPES)],
+            'country' => ['required', 'string', 'size:2'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'channel' => ['required', Rule::in(Lead::CHANNELS)],
+            'email' => ['nullable', 'email', 'max:240', 'required_if:channel,email'],
+            'phone' => ['nullable', 'string', 'max:40', 'required_if:channel,whatsapp'],
+            'handle' => ['nullable', 'string', 'max:100', 'required_if:channel,instagram,tiktok,x'],
+            'website' => ['nullable', 'url:http,https', 'max:500'],
+            'problem' => ['required', 'string', 'max:1000'],
+            'evidence_url' => ['required', 'url:http,https', 'max:500'],
+            'checks' => ['nullable', 'array', 'max:20'],
+            'checks.*' => ['string', 'max:300'],
+            'confirmed' => ['required', 'boolean'],
+            'subject' => ['nullable', 'string', 'max:200', 'required_if:channel,email'],
+            'message' => ['required', 'string', 'max:2000', $this->wordLimit($lead['channel'] ?? null)],
+        ])->validate();
+
+        $checked['country'] = strtoupper($checked['country']);
+
+        $unusable = match ($checked['channel']) {
+            'whatsapp' => ContactKey::phone($checked['phone'], $checked['country']) === null,
+            'instagram', 'tiktok', 'x' => ContactKey::handle($checked['handle']) === null,
+            default => false,
+        };
+
+        if ($unusable) {
+            throw ValidationException::withMessages(['contact' => 'Unusable number or handle. Use +countrycode numbers.']);
+        }
+
+        return $checked;
+    }
+
+    /** DMs stay under 90 words, email bodies under 150. */
+    private function wordLimit(mixed $channel): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($channel) {
             $limit = $channel === 'email' ? 150 : 90;
 
             if (count(preg_split('/\s+/', (string) $value, -1, PREG_SPLIT_NO_EMPTY)) >= $limit) {

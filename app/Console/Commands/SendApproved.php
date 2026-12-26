@@ -16,11 +16,15 @@ class SendApproved extends Command
 
     public function handle(): int
     {
+        $settings = OutreachSetting::current();
+
         Lead::where('channel', 'email')
             ->where('status', 'approved')
             ->whereNull('claimed_at')
+            // Held for want of a postal address; they must not crowd out the rest.
+            ->when(blank($settings->postal_address), fn ($q) => $q->whereNotIn('country', ['US', 'CA']))
             ->oldest()
-            ->limit(SendOutreachEmail::remainingToday(OutreachSetting::current()))
+            ->limit(SendOutreachEmail::remainingToday($settings))
             ->pluck('id')
             ->each(fn (int $id) => SendOutreachEmail::dispatch($id));
 

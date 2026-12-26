@@ -33,6 +33,41 @@ class Lead extends Model
         ];
     }
 
+    private const CONTACT_FIELDS = ['email', 'phone', 'handle', 'website', 'channel', 'country'];
+
+    /** Keeps duplicate checks and opt-outs true when a lead is edited by hand. */
+    protected static function booted(): void
+    {
+        static::updated(function (Lead $lead) {
+            // Keys are only ever added: an old contact is never forgotten.
+            if ($lead->wasChanged(self::CONTACT_FIELDS)) {
+                DB::table('lead_keys')->insertOrIgnore(array_map(
+                    fn (string $key) => ['lead_id' => $lead->id, 'key' => $key],
+                    ContactKey::for($lead->attributesToArray())
+                ));
+            }
+
+            if ($lead->wasChanged('status') && $lead->status === 'opted_out') {
+                $lead->suppress('opted out');
+            }
+        });
+    }
+
+    /** Every key this lead has ever had, plus those of its current details. */
+    public function allKeys(): array
+    {
+        return DB::table('lead_keys')->where('lead_id', $this->id)->pluck('key')
+            ->merge(ContactKey::for($this->attributesToArray()))
+            ->unique()->values()->all();
+    }
+
+    private function suppress(string $reason): void
+    {
+        foreach ($this->allKeys() as $key) {
+            Suppression::firstOrCreate(['key' => $key], ['reason' => $reason]);
+        }
+    }
+
     /** Statuses in which a lead may still be edited, approved, sent or skipped. */
     public function isOpen(): bool
     {
@@ -76,10 +111,7 @@ class Lead extends Model
     /** Blocks every known way of reaching this lead, permanently. */
     public function optOut(string $reason): void
     {
-        foreach (DB::table('lead_keys')->where('lead_id', $this->id)->pluck('key') as $key) {
-            Suppression::firstOrCreate(['key' => $key], ['reason' => $reason]);
-        }
-
+        $this->suppress($reason);
         $this->update(['status' => 'opted_out']);
     }
 }

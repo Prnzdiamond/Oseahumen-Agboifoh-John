@@ -9,7 +9,6 @@ use App\Models\Suppression;
 use App\Services\Outreach\LeadIntake;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -34,9 +33,7 @@ class SendOutreachEmail implements ShouldQueue
             return;
         }
 
-        $keys = DB::table('lead_keys')->where('lead_id', $lead->id)->pluck('key');
-
-        if (Suppression::whereIn('key', $keys)->exists()) {
+        if (Suppression::whereIn('key', $lead->allKeys())->exists()) {
             $lead->update(['status' => 'opted_out']);
 
             return;
