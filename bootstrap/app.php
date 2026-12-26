@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'validate.origin' => \App\Http\Middleware\ValidateOrigin::class,
+            'outreach.token' => \App\Http\Middleware\OutreachToken::class,
         ]);
         $middleware->trustProxies(at: "*");
     })

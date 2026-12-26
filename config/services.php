@@ -35,6 +35,14 @@ return [
         ],
     ],
 
+    // ── Client outreach ──────────────────────────────────────────────────────
+    //   token        — bearer token the Claude routine uses.
+    //   notify_email — where the lead digest is sent.
+    'outreach' => [
+        'token' => env('OUTREACH_API_TOKEN', ''),
+        'notify_email' => env('OUTREACH_NOTIFY_EMAIL', ''),
+    ],
+
     // ── Frontend / API gate ───────────────────────────────────────────────────
     // These MUST be read through config() (not env()) everywhere in the app.
     // Deploys run `php artisan optimize` (config:cache); after that env() returns
