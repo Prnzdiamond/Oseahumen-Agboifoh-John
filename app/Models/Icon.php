@@ -17,7 +17,7 @@ class Icon extends Model
     ];
 
     protected $casts = [
-        'keywords'  => 'array',
+        'keywords' => 'array',
         'is_active' => 'boolean',
         'is_manual' => 'boolean',
     ];
@@ -48,7 +48,7 @@ class Icon extends Model
 
         return $query->where('is_active', true)->where(function ($q) use ($term) {
             $q->where('name', 'ilike', "%{$term}%")
-              ->orWhereRaw("keywords::text ilike ?", ["%{$term}%"]);
+                ->orWhereRaw('keywords::text ilike ?', ["%{$term}%"]);
         });
     }
 

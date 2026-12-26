@@ -51,8 +51,10 @@ class Project extends Model
     {
         return Attribute::make(
             get: function ($value) {
-                if (!$this->key_features)
+                if (! $this->key_features) {
                     return [];
+                }
+
                 return array_map(function ($item) {
                     if (is_array($item)) {
                         return [
@@ -61,6 +63,7 @@ class Project extends Model
                             'icon' => $item['icon'] ?? null,
                         ];
                     }
+
                     return ['title' => $item, 'description' => '', 'icon' => null];
                 }, $this->key_features);
             }
@@ -71,8 +74,10 @@ class Project extends Model
     {
         return Attribute::make(
             get: function ($value) {
-                if (!$this->source_code)
+                if (! $this->source_code) {
                     return [];
+                }
+
                 return array_map(function ($item) {
                     return [
                         'platform' => $item['platform'] ?? 'github',
@@ -90,38 +95,48 @@ class Project extends Model
 
     public function hasPublicSourceCode(): bool
     {
-        if (!$this->source_code)
+        if (! $this->source_code) {
             return false;
-        foreach ($this->source_code as $item) {
-            if (($item['is_public'] ?? true) === true)
-                return true;
         }
+        foreach ($this->source_code as $item) {
+            if (($item['is_public'] ?? true) === true) {
+                return true;
+            }
+        }
+
         return false;
     }
 
     public function getPrimarySourceCodeUrl(): ?string
     {
-        if (!$this->source_code)
+        if (! $this->source_code) {
             return null;
-        foreach ($this->source_code as $item) {
-            if (($item['is_public'] ?? true) === true)
-                return $item['url'] ?? null;
         }
+        foreach ($this->source_code as $item) {
+            if (($item['is_public'] ?? true) === true) {
+                return $item['url'] ?? null;
+            }
+        }
+
         return null;
     }
 
     public function getFormattedDuration(): ?string
     {
-        if (!$this->duration)
+        if (! $this->duration) {
             return null;
-        if ($this->duration < 30)
-            return $this->duration . ' days';
+        }
+        if ($this->duration < 30) {
+            return $this->duration.' days';
+        }
         if ($this->duration < 365) {
             $months = round($this->duration / 30);
-            return $months . ' month' . ($months > 1 ? 's' : '');
+
+            return $months.' month'.($months > 1 ? 's' : '');
         }
         $years = round($this->duration / 365, 1);
-        return $years . ' year' . ($years > 1 ? 's' : '');
+
+        return $years.' year'.($years > 1 ? 's' : '');
     }
 
     private static $statusColors = [
@@ -147,6 +162,7 @@ class Project extends Model
     {
         return self::$statusColors[$this->status] ?? 'gray';
     }
+
     public function getTypeColor(): string
     {
         return self::$typeColors[$this->type] ?? 'gray';
@@ -158,14 +174,17 @@ class Project extends Model
     {
         return $query->where('is_featured', true);
     }
+
     public function scopeCompleted($query)
     {
         return $query->where('status', 'completed');
     }
+
     public function scopeByType($query, $type)
     {
         return $query->where('type', $type);
     }
+
     public function scopeByIndustry($query, $ind)
     {
         return $query->where('industry', $ind);

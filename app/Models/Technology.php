@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 class Technology extends Model
 {
@@ -23,9 +23,9 @@ class Technology extends Model
     ];
 
     protected $casts = [
-        'aliases'         => 'array',
-        'is_active'       => 'boolean',
-        'is_manual'       => 'boolean',
+        'aliases' => 'array',
+        'is_active' => 'boolean',
+        'is_manual' => 'boolean',
         'devicon_colored' => 'boolean',
     ];
 
@@ -50,7 +50,7 @@ class Technology extends Model
      */
     public function getDeviconClass(): ?string
     {
-        if (!$this->devicon_name) {
+        if (! $this->devicon_name) {
             return null;
         }
 
@@ -109,6 +109,7 @@ class Technology extends Model
                     return true;
                 }
             }
+
             return false;
         });
     }

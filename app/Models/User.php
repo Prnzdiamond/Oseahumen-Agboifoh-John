@@ -5,10 +5,10 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
-use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable implements FilamentUser
 {
@@ -72,6 +72,7 @@ class User extends Authenticatable implements FilamentUser
         if ($this->is_owner) {
             return true;
         }
+
         return false;
     }
 
@@ -80,8 +81,9 @@ class User extends Authenticatable implements FilamentUser
     {
         return Attribute::make(
             get: function ($value) {
-                if (!$this->tech_stack)
+                if (! $this->tech_stack) {
                     return [];
+                }
 
                 return array_map(function ($item) {
                     if (is_array($item)) {
@@ -91,6 +93,7 @@ class User extends Authenticatable implements FilamentUser
                             'years_experience' => $item['years_experience'] ?? null,
                         ];
                     }
+
                     return [
                         'technology' => $item,
                         'rating' => null,
@@ -106,7 +109,7 @@ class User extends Authenticatable implements FilamentUser
     {
         return Attribute::make(
             get: function ($value) {
-                if (!$this->expertise) {
+                if (! $this->expertise) {
                     return [];
                 }
 
@@ -122,17 +125,19 @@ class User extends Authenticatable implements FilamentUser
     {
         return Attribute::make(
             get: function ($value) {
-                if (!$this->urls)
+                if (! $this->urls) {
                     return [];
+                }
 
                 return array_map(function ($item) {
                     if (is_array($item) && isset($item['platform'], $item['url'])) {
                         return [
                             'platform' => $item['platform'],
                             'url' => $item['url'],
-                            'display' => ucfirst($item['platform']) . ': ' . $item['url']
+                            'display' => ucfirst($item['platform']).': '.$item['url'],
                         ];
                     }
+
                     return ['platform' => 'other', 'url' => $item, 'display' => $item];
                 }, $this->urls);
             }
@@ -144,7 +149,7 @@ class User extends Authenticatable implements FilamentUser
     {
         return Attribute::make(
             get: function ($value) {
-                if (!$this->professional_journey) {
+                if (! $this->professional_journey) {
                     return [];
                 }
 
@@ -166,7 +171,7 @@ class User extends Authenticatable implements FilamentUser
     {
         return Attribute::make(
             get: function ($value) {
-                if (!$this->hobbies) {
+                if (! $this->hobbies) {
                     return [];
                 }
 
@@ -178,6 +183,7 @@ class User extends Authenticatable implements FilamentUser
                             'icon' => $item['icon'] ?? null,
                         ];
                     }
+
                     return [
                         'name' => $item,
                         'description' => null,
@@ -193,7 +199,7 @@ class User extends Authenticatable implements FilamentUser
     {
         return Attribute::make(
             get: function ($value) {
-                if (!$this->languages) {
+                if (! $this->languages) {
                     return [];
                 }
 
@@ -205,6 +211,7 @@ class User extends Authenticatable implements FilamentUser
                             'is_native' => $item['is_native'] ?? false,
                         ];
                     }
+
                     return [
                         'language' => $item,
                         'proficiency' => 'conversational',
@@ -220,7 +227,7 @@ class User extends Authenticatable implements FilamentUser
     {
         return Attribute::make(
             get: function ($value) {
-                if (!$this->contact_info) {
+                if (! $this->contact_info) {
                     return [];
                 }
 
@@ -240,21 +247,23 @@ class User extends Authenticatable implements FilamentUser
     // Helper method to get specific platform URL
     public function getUrlByPlatform(string $platform): ?string
     {
-        if (!$this->urls)
+        if (! $this->urls) {
             return null;
+        }
 
         foreach ($this->urls as $item) {
             if (is_array($item) && ($item['platform'] ?? '') === $platform) {
                 return $item['url'] ?? null;
             }
         }
+
         return null;
     }
 
     // Helper method to get contact info by type
     public function getContactByType(string $type): ?string
     {
-        if (!$this->contact_info) {
+        if (! $this->contact_info) {
             return null;
         }
 
