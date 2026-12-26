@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  * Run manually:  php artisan technologies:sync
  * Run forced:    php artisan technologies:sync --force
  *
- * Scheduled:     Daily at 02:00 UTC (see app/Console/Kernel.php)
+ * Scheduled:     Daily at 02:00 UTC (see routes/console.php)
  *
  * Rules:
  *  - Records where is_manual = true are NEVER overwritten by this command,

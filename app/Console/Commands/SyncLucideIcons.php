@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  * Run manually:  php artisan icons:sync
  * Run forced:    php artisan icons:sync --force
  *
- * Scheduled:     Daily at 02:30 UTC (see app/Console/Kernel.php)
+ * Scheduled:     Daily at 02:30 UTC (see routes/console.php)
  *
  * Lucide ships a JSON file at:
  * https://unpkg.com/lucide-static@latest/tags.json
