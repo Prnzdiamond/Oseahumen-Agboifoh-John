@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Outreach;
 
 use App\Http\Controllers\Controller;
+use App\Mail\LeadDigest;
 use App\Models\Lead;
 use App\Models\OutreachSetting;
 use App\Models\Suppression;
@@ -12,6 +13,7 @@ use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 /**
@@ -85,6 +87,12 @@ class ApiController extends Controller
 
         $result = $this->intake->add($leads);
         $settings->update(['last_run_at' => now(), 'stale_alerted_at' => null]);
+
+        $to = config('services.outreach.notify_email');
+
+        if ($to && $result['added'] !== []) {
+            Mail::to($to)->queue(new LeadDigest(collect($result['added'])));
+        }
 
         return response()->json([
             'added' => count($result['added']),

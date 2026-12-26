@@ -27,3 +27,5 @@ Schedule::command('icons:sync')
     ->withoutOverlapping()
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/icons-sync.log'));
+
+Schedule::command('outreach:check')->hourly();
